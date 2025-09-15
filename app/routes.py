@@ -106,3 +106,13 @@ def citizen_report():
     if session.get("role") != "citizen":
         return redirect(url_for("main.login"))
     return render_template("citizen_report.html")
+
+
+# ---------------- ADMIN ADD OFFICIAL ----------------
+@main_bp.route("/admin/add-official")
+def admin_add_official():
+    # Check if user is logged in and is an admin
+    if session.get("role") != "admin":
+        return redirect(url_for("main.login"))
+    
+    return render_template("admin_addOfficial.html")
