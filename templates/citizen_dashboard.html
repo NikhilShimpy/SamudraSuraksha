@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ocean Hazard Reporting & Analytics</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/citizen_dashboard.css') }}">
+<script src="{{ url_for('static', filename='js/citizen_dashboard.js') }}"></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Header Section -->
+    <header class="header">
+        <nav class="navbar">
+            <div class="nav-brand">
+                <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiMwODY1ZDMiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMiAxMmM0LjI0IDAgNy44Mi0yLjU1IDkuNDEtNi4yMkMyMC4xOSAxMiA5LjIyIDEyIDIuMTIgMTJjMCAwIDQuMjQgMCA5LjQxIDYuMjJDMTAuOTIgMjIuNTUgNC4yNCAyNCAyIDEyeiI+PC9wYXRoPjwvc3ZnPg==" alt="Ocean Hazard Logo" class="logo">
+                <span>Suraksha Reporting</span>
+            </div>
+            
+            <ul class="nav-menu">
+                <li class="nav-item active"><a href="#">Home</a></li>
+                <li class="nav-item"><a href="{{ url_for('main.citizen_report') }}">Report Hazard</a></li>
+                <li class="nav-item"><a href="#">Hotspots</a></li>
+                <li class="nav-item"><a href="#">Social Insights</a></li>
+                <li class="nav-item"><a href="#">Alerts</a></li>
+                <!-- <li class="nav-item"><a href="#">Profile</a></li> -->
+                <li class="nav-item"><a href="#">Help & FAQs</a></li>
+            </ul>
+            
+            <div class="nav-user">
+                <div class="user-avatar" id="userDropdownTrigger">
+                    <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMjAgMjF2LTJhNCA0IDAgMCAwLTQtNEg4YTQgNCAwIDAgMC00IDR2MiI+PC9wYXRoPjxjaXJjbGUgY3g9IjEyIiBjeT0iNyIgcj0iNCI+PC9jaXJjbGU+PC9zdmc+" alt="User Avatar">
+                </div>
+                <div class="dropdown-menu" id="userDropdown">
+                    <a href="{{ url_for('main.citizen_profile') }}"><i class="fas fa-user"></i> Profile</a>
+                    <a href="#"><i class="fas fa-cog"></i> Settings</a>
+                    <a href="#"><i class="fas fa-sign-out-alt"></i> Logout</a>
+                </div>
+            </div>
+            
+            <div class="hamburger" id="mobileMenuToggle">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </nav>
+    </header>
+
+    <!-- Dashboard Preview Section -->
+    <!-- Replace the existing map container section with this code -->
+<section class="dashboard">
+    <h2>Hazard Dashboard</h2>
+    <div class="dashboard-content">
+        <div class="map-container">
+            <div class="map-placeholder" onclick="window.location.href='/hazard-map'" style="cursor: pointer;">
+            <i class="fas fa-map-marked-alt"></i>
+            <p>Click to view Interactive Hazard Map</p>
+        </div>
+
+
+            <div class="map-filters">
+                <div class="filter-group">
+                    <label for="location">Location</label>
+                    <select id="location">
+                        <option>All Regions</option>
+                        <option>East Coast</option>
+                        <option>West Coast</option>
+                        <option>Andaman Islands</option>
+                        <option>Lakshadweep Islands</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Event Type</label>
+                    <div class="checkbox-group">
+                        <label><input type="checkbox" checked> Storms</label>
+                        <label><input type="checkbox" checked> Tsunamis</label>
+                        <label><input type="checkbox" checked> High Waves</label>
+                        <label><input type="checkbox" checked> Rip Currents</label>
+                    </div>
+                </div>
+                <div class="filter-group">
+                    <label for="date-range">Date Range</label>
+                    <input type="text" id="date-range" placeholder="Last 7 days">
+                </div>
+                <div class="filter-group">
+                    <label for="source">Source</label>
+                    <select id="source">
+                        <option>All Sources</option>
+                        <option>Official Reports</option>
+                        <option>User Reports</option>
+                        <option>Social Media</option>
+                    </select>
+                </div>
+                <button class="apply-filters">Apply Filters</button>
+            </div>
+        </div>
+        <div class="summary-cards">
+            <div class="summary-card">
+                <h3>Total Reports</h3>
+                <p class="stat">1,247</p>
+                <p class="trend"><i class="fas fa-arrow-up"></i> 12% this week</p>
+            </div>
+            <div class="summary-card">
+                <h3>Verified Alerts</h3>
+                <p class="stat">38</p>
+                <p class="trend"><i class="fas fa-arrow-down"></i> 5% this week</p>
+            </div>
+            <div class="summary-card">
+                <h3>Active Hotspots</h3>
+                <p class="stat">14</p>
+                <p class="trend"><i class="fas fa-minus"></i> No change</p>
+            </div>
+            <div class="summary-card">
+                <h3>User Engagement</h3>
+                <p class="stat">4,892</p>
+                <p class="trend"><i class="fas fa-arrow-up"></i> 23% this week</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+      <!-- Hero Section -->
+    <section class="hero">
+        <div class="hero-content">
+            <h1>Stay Safe. Report Hazards. Save Lives.</h1>
+            <p>Empowering coastal communities with real-time ocean hazard reporting and insights powered by AI.</p>
+            <a href="{{ url_for('main.citizen_report') }}">
+                <button class="cta-button">Report Now</button>
+            </a>
+
+        </div>
+    </section>
+
+     <!-- Quick Access Section -->
+    <section class="quick-access">
+        <h2>Quick Access</h2>
+        <div class="quick-access-grid">
+            <div class="access-card">
+                <i class="fas fa-clipboard-list"></i>
+                <h3>Submit Observation</h3>
+                <p>Report a new ocean hazard or observation</p>
+            </div>
+            <div class="access-card">
+                <i class="fas fa-map-marked-alt"></i>
+                <h3>View Hotspots</h3>
+                <p>See current hazard hotspots on the map</p>
+            </div>
+            <div class="access-card">
+                <i class="fas fa-chart-line"></i>
+                <h3>Explore Social Trends</h3>
+                <p>Analyze social media for hazard patterns</p>
+            </div>
+            <div class="access-card">
+                <i class="fas fa-bell"></i>
+                <h3>View Alerts</h3>
+                <p>Check active alerts and warnings</p>
+            </div>
+        </div>
+    </section>
+
+  
+
+
+    <!-- Social Media Insights Section -->
+    <section class="social-insights">
+        <h2>Social Media Insights</h2>
+        <div class="social-content">
+            <div class="tag-cloud">
+                <h3>Trending Keywords</h3>
+                <div class="cloud-container">
+                    <span class="tag-size-1">#TsunamiWarning</span>
+                    <span class="tag-size-2">#HighTides</span>
+                    <span class="tag-size-3">#CycloneAlert</span>
+                    <span class="tag-size-2">#BeachClosure</span>
+                    <span class="tag-size-1">#RipCurrents</span>
+                    <span class="tag-size-3">#StormSurge</span>
+                    <span class="tag-size-2">#CoastalSafety</span>
+                    <span class="tag-size-1">#Monsoon2023</span>
+                </div>
+            </div>
+            <div class="recent-posts">
+                <h3>Recent Social Posts</h3>
+                <div class="post-list">
+                    <div class="post">
+                        <div class="post-header">
+                            <span class="user">@CoastalObserver</span>
+                            <span class="time">2 hours ago</span>
+                        </div>
+                        <p class="post-content">Just witnessed unusually high waves at Marina Beach. Everyone advised to stay away from water today. #HighTides #Chennai</p>
+                        <span class="sentiment positive"><i class="fas fa-smile"></i> Helpful</span>
+                    </div>
+                    <div class="post">
+                        <div class="post-header">
+                            <span class="user">@FishermanRaj</span>
+                            <span class="time">5 hours ago</span>
+                        </div>
+                        <p class="post-content">Strong currents spotted near Rameswaram coast. Fishermen advised to avoid area. #SafetyFirst</p>
+                        <span class="sentiment positive"><i class="fas fa-smile"></i> Informative</span>
+                    </div>
+                    <div class="post">
+                        <div class="post-header">
+                            <span class="user">@WeatherEnthusiast</span>
+                            <span class="time">Yesterday</span>
+                        </div>
+                        <p class="post-content">False alarm about tsunami warning circulating. Please verify with official sources before sharing. #FactCheck</p>
+                        <span class="sentiment negative"><i class="fas fa-frown"></i> Misinformation</span>
+                    </div>
+                </div>
+            </div>
+            <div class="engagement-graph">
+                <h3>Engagement Trends</h3>
+                <div class="graph-placeholder">
+                    <i class="fas fa-chart-bar"></i>
+                    <p>Engagement data visualization will appear here</p>
+                    <!-- Graph integration would go here -->
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- AI Features Section -->
+    <section class="ai-features">
+        <h2>AI-Driven Features</h2>
+        <div class="features-grid">
+            <div class="feature-card">
+                <i class="fas fa-check-circle"></i>
+                <h3>Report Verification</h3>
+                <p>AI algorithms cross-validate reports with sensor data and social media to verify hazards.</p>
+            </div>
+            <div class="feature-card">
+                <i class="fas fa-fire"></i>
+                <h3>Dynamic Hotspot Generation</h3>
+                <p>Real-time identification of emerging hazard zones based on multiple data sources.</p>
+            </div>
+            <div class="feature-card">
+                <i class="fas fa-search"></i>
+                <h3>Misinformation Detection</h3>
+                <p>Identify and flag false reports or misinformation to prevent panic.</p>
+            </div>
+            <div class="feature-card">
+                <i class="fas fa-language"></i>
+                <h3>Multilingual Support</h3>
+                <p>Process reports and alerts in multiple regional languages for wider accessibility.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer Section -->
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="footer-section">
+                <h4>Ocean Hazard Reporting</h4>
+                <p>A platform for coastal communities to report and stay informed about ocean-related hazards.</p>
+                <div class="social-icons">
+                    <a href="#"><i class="fab fa-twitter"></i></a>
+                    <a href="#"><i class="fab fa-facebook"></i></a>
+                    <a href="#"><i class="fab fa-instagram"></i></a>
+                    <a href="#"><i class="fab fa-youtube"></i></a>
+                </div>
+            </div>
+            <div class="footer-section">
+                <h4>Quick Links</h4>
+                <ul>
+                    <li><a href="#">About Us</a></li>
+                    <li><a href="#">Contact</a></li>
+                    <li><a href="#">Privacy Policy</a></li>
+                    <li><a href="#">Terms of Use</a></li>
+                </ul>
+            </div>
+            <div class="footer-section">
+                <h4>Partners</h4>
+                <div class="partner-logos">
+                    <div class="logo-placeholder">Ministry of Earth Sciences</div>
+                    <div class="logo-placeholder">INCOIS</div>
+                    <div class="logo-placeholder">NDMA</div>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2023 Ocean Hazard Reporting Platform. All rights reserved.</p>
+        </div>
+    </footer>
+
+</body>
+</html>
