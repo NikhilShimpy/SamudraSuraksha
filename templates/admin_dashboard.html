@@ -7,6 +7,13 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/admin_dashboard.css') }}">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Firebase App (the core Firebase SDK) -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <!-- Firebase Firestore -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <!-- Firebase Auth -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
 </head>
 <body>
     <!-- Header Section -->
@@ -22,9 +29,9 @@
                 <li class="nav-item" data-section="reports"><a href="#reports">Manage Reports</a></li>
                 <li class="nav-item" data-section="social"><a href="#social">Social Insights</a></li>
                 <li class="nav-item" data-section="hotspots"><a href="#hotspots">Hotspot Analytics</a></li>
-                <li class="nav-item" data-section="users"><a href="#users">Users</a></li>
+                <!-- <li class="nav-item" data-section="users"><a href="#users">Users</a></li> -->
                 <li class="nav-item" data-section="official">
-                    <a href="{{ url_for('main.admin_add_official') }}">Add Official</a>
+                    <a href="{{ url_for('main.admin_add_official') }}">User Management</a>
                 </li>
 
                 <li class="nav-item" data-section="settings"><a href="#settings">Settings</a></li>
@@ -39,7 +46,7 @@
                 <div class="dropdown-menu" id="adminDropdown">
                     <a href="#"><i class="fas fa-user"></i> Profile</a>
                     <a href="#"><i class="fas fa-cog"></i> Account Settings</a>
-                    <a href="{{ url_for('main.admin_add_official') }}"><i class="fas fa-user-plus"></i> Add Official</a>
+                    <a href="{{ url_for('main.admin_add_official') }}"><i class="fas fa-user-plus"></i> User Management</a>
                     <a href="{{ url_for('main.logout') }}"><i class="fas fa-sign-out-alt"></i> Logout</a>
                 </div>
             </div>
@@ -57,15 +64,15 @@
         <section id="dashboard" class="admin-section active">
             <h2>Dashboard Overview</h2>
             
-            <div class="stats-grid">
+             <div class="stats-grid">
                 <div class="stat-card">
                     <div class="stat-icon">
                         <i class="fas fa-clipboard-list"></i>
                     </div>
                     <div class="stat-info">
                         <h3>Total Reports</h3>
-                        <p class="stat-number">1,247</p>
-                        <p class="stat-trend up"><i class="fas fa-arrow-up"></i> 12% this week</p>
+                        <p class="stat-number" id="total-reports">--</p>
+                        <p class="stat-trend" id="reports-trend">Loading...</p>
                     </div>
                 </div>
                 
@@ -75,8 +82,8 @@
                     </div>
                     <div class="stat-info">
                         <h3>Verified Alerts</h3>
-                        <p class="stat-number">38</p>
-                        <p class="stat-trend down"><i class="fas fa-arrow-down"></i> 5% this week</p>
+                        <p class="stat-number" id="verified-alerts">--</p>
+                        <p class="stat-trend" id="verified-trend">Loading...</p>
                     </div>
                 </div>
                 
@@ -86,8 +93,8 @@
                     </div>
                     <div class="stat-info">
                         <h3>Active Hotspots</h3>
-                        <p class="stat-number">14</p>
-                        <p class="stat-trend neutral"><i class="fas fa-minus"></i> No change</p>
+                        <p class="stat-number" id="active-hotspots">--</p>
+                        <p class="stat-trend" id="hotspots-trend">Loading...</p>
                     </div>
                 </div>
                 
@@ -96,9 +103,9 @@
                         <i class="fas fa-users"></i>
                     </div>
                     <div class="stat-info">
-                        <h3>Users Online</h3>
-                        <p class="stat-number">87</p>
-                        <p class="stat-trend up"><i class="fas fa-arrow-up"></i> 8% this hour</p>
+                        <h3>Total Users</h3>
+                        <p class="stat-number" id="total-users">--</p>
+                        <p class="stat-trend" id="users-trend">Loading...</p>
                     </div>
                 </div>
             </div>
@@ -198,90 +205,18 @@
                         <tr>
                             <th><input type="checkbox" id="select-all"></th>
                             <th data-sort="id">Report ID <i class="fas fa-sort"></i></th>
-                            <th data-sort="user">User Name <i class="fas fa-sort"></i></th>
+                            <th data-sort="user">User ID <i class="fas fa-sort"></i></th>
                             <th data-sort="location">Location <i class="fas fa-sort"></i></th>
                             <th data-sort="type">Hazard Type <i class="fas fa-sort"></i></th>
                             <th data-sort="time">Time Submitted <i class="fas fa-sort"></i></th>
-                            <th data-sort="confidence">Confidence Score <i class="fas fa-sort"></i></th>
+                            <th data-sort="severity">Severity Score <i class="fas fa-sort"></i></th>
                             <th data-sort="status">Verification Status <i class="fas fa-sort"></i></th>
                             <th>Actions</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody id="reports-table-body">
                         <tr>
-                            <td><input type="checkbox" class="row-select"></td>
-                            <td>RPT-1025</td>
-                            <td>Rajesh Kumar</td>
-                            <td>Chennai, TN</td>
-                            <td>High Waves</td>
-                            <td>2023-10-15 14:32</td>
-                            <td><span class="score high">92%</span></td>
-                            <td><span class="status verified">Verified</span></td>
-                            <td>
-                                <button class="action-btn view"><i class="fas fa-eye"></i></button>
-                                <button class="action-btn edit"><i class="fas fa-edit"></i></button>
-                                <button class="action-btn delete"><i class="fas fa-trash"></i></button>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><input type="checkbox" class="row-select"></td>
-                            <td>RPT-1024</td>
-                            <td>Meera Singh</td>
-                            <td>Goa</td>
-                            <td>Rip Currents</td>
-                            <td>2023-10-15 11:45</td>
-                            <td><span class="score medium">78%</span></td>
-                            <td><span class="status pending">Pending</span></td>
-                            <td>
-                                <button class="action-btn view"><i class="fas fa-eye"></i></button>
-                                <button class="action-btn edit"><i class="fas fa-edit"></i></button>
-                                <button class="action-btn delete"><i class="fas fa-trash"></i></button>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><input type="checkbox" class="row-select"></td>
-                            <td>RPT-1023</td>
-                            <td>Arjun Patel</td>
-                            <td>Mumbai, MH</td>
-                            <td>Storm</td>
-                            <td>2023-10-14 09:17</td>
-                            <td><span class="score low">45%</span></td>
-                            <td><span class="status rejected">Rejected</span></td>
-                            <td>
-                                <button class="action-btn view"><i class="fas fa-eye"></i></button>
-                                <button class="action-btn edit"><i class="fas fa-edit"></i></button>
-                                <button class="action-btn delete"><i class="fas fa-trash"></i></button>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><input type="checkbox" class="row-select"></td>
-                            <td>RPT-1022</td>
-                            <td>Priya Desai</td>
-                            <td>Kochi, KL</td>
-                            <td>Tsunami</td>
-                            <td>2023-10-14 08:52</td>
-                            <td><span class="score high">95%</span></td>
-                            <td><span class="status review">Under Review</span></td>
-                            <td>
-                                <button class="action-btn view"><i class="fas fa-eye"></i></button>
-                                <button class="action-btn edit"><i class="fas fa-edit"></i></button>
-                                <button class="action-btn delete"><i class="fas fa-trash"></i></button>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><input type="checkbox" class="row-select"></td>
-                            <td>RPT-1021</td>
-                            <td>Vikram Joshi</td>
-                            <td>Puri, OD</td>
-                            <td>High Waves</td>
-                            <td>2023-10-13 16:40</td>
-                            <td><span class="score medium">82%</span></td>
-                            <td><span class="status verified">Verified</span></td>
-                            <td>
-                                <button class="action-btn view"><i class="fas fa-eye"></i></button>
-                                <button class="action-btn edit"><i class="fas fa-edit"></i></button>
-                                <button class="action-btn delete"><i class="fas fa-trash"></i></button>
-                            </td>
+                            <td colspan="9" class="loading-row">Loading reports...</td>
                         </tr>
                     </tbody>
                 </table>
@@ -292,7 +227,7 @@
                     <button class="pagination-btn">2</button>
                     <button class="pagination-btn">3</button>
                     <button class="pagination-btn"><i class="fas fa-chevron-right"></i></button>
-                    <span class="pagination-info">Showing 1-5 of 47 reports</span>
+                    <span class="pagination-info">Loading reports data...</span>
                 </div>
             </div>
         </section>
@@ -476,124 +411,6 @@
             </div>
         </section>
 
-        <!-- User Management Section -->
-        <section id="users" class="admin-section">
-            <h2>User Management</h2>
-            
-            <div class="user-controls">
-                <div class="search-bar">
-                    <input type="text" placeholder="Search users...">
-                    <button><i class="fas fa-search"></i></button>
-                </div>
-                <div class="role-filter">
-                    <select>
-                        <option>All Roles</option>
-                        <option>Citizen</option>
-                        <option>Verified Reporter</option>
-                        <option>Moderator</option>
-                        <option>Administrator</option>
-                    </select>
-                </div>
-            </div>
-            
-            <div class="table-container">
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th>User ID</th>
-                            <th data-sort="name">Name <i class="fas fa-sort"></i></th>
-                            <th data-sort="email">Email <i class="fas fa-sort"></i></th>
-                            <th data-sort="role">Role <i class="fas fa-sort"></i></th>
-                            <th data-sort="location">Location <i class="fas fa-sort"></i></th>
-                            <th data-sort="activity">Last Activity <i class="fas fa-sort"></i></th>
-                            <th data-sort="reliability">Reliability Score <i class="fas fa-sort"></i></th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td>USR-2041</td>
-                            <td>Rajesh Kumar</td>
-                            <td>rajesh.k@example.com</td>
-                            <td><span class="role-tag verified">Verified Reporter</span></td>
-                            <td>Chennai, TN</td>
-                            <td>2023-10-15 14:45</td>
-                            <td><span class="score high">92%</span></td>
-                            <td>
-                                <button class="action-btn view"><i class="fas fa-eye"></i></button>
-                                <button class="action-btn message"><i class="fas fa-envelope"></i></button>
-                                <button class="action-btn suspend"><i class="fas fa-user-slash"></i></button>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td>USR-1987</td>
-                            <td>Meera Singh</td>
-                            <td>meera.s@example.com</td>
-                            <td><span class="role-tag citizen">Citizen</span></td>
-                            <td>Goa</td>
-                            <td>2023-10-15 11:50</td>
-                            <td><span class="score medium">78%</span></td>
-                            <td>
-                                <button class="action-btn view"><i class="fas fa-eye"></i></button>
-                                <button class="action-btn message"><i class="fas fa-envelope"></i></button>
-                                <button class="action-btn suspend"><i class="fas fa-user-slash"></i></button>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td>USR-1923</td>
-                            <td>Arjun Patel</td>
-                            <td>arjun.p@example.com</td>
-                            <td><span class="role-tag citizen">Citizen</span></td>
-                            <td>Mumbai, MH</td>
-                            <td>2023-10-14 09:20</td>
-                            <td><span class="score low">45%</span></td>
-                            <td>
-                                <button class="action-btn view"><i class="fas fa-eye"></i></button>
-                                <button class="action-btn message"><i class="fas fa-envelope"></i></button>
-                                <button class="action-btn warn"><i class="fas fa-exclamation-triangle"></i></button>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td>USR-1845</td>
-                            <td>Priya Desai</td>
-                            <td>priya.d@example.com</td>
-                            <td><span class="role-tag moderator">Moderator</span></td>
-                            <td>Kochi, KL</td>
-                            <td>2023-10-14 08:55</td>
-                            <td><span class="score high">96%</span></td>
-                            <td>
-                                <button class="action-btn view"><i class="fas fa-eye"></i></button>
-                                <button class="action-btn message"><i class="fas fa-envelope"></i></button>
-                                <button class="action-btn edit"><i class="fas fa-edit"></i></button>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td>USR-1001</td>
-                            <td>Admin User</td>
-                            <td>admin@example.com</td>
-                            <td><span class="role-tag admin">Administrator</span></td>
-                            <td>New Delhi</td>
-                            <td>2023-10-13 16:45</td>
-                            <td><span class="score high">99%</span></td>
-                            <td>
-                                <button class="action-btn view"><i class="fas fa-eye"></i></button>
-                                <button class="action-btn message"><i class="fas fa-envelope"></i></button>
-                                <button class="action-btn edit"><i class="fas fa-edit"></i></button>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-                
-                <div class="table-pagination">
-                    <button class="pagination-btn" disabled><i class="fas fa-chevron-left"></i></button>
-                    <button class="pagination-btn active">1</button>
-                    <button class="pagination-btn">2</button>
-                    <button class="pagination-btn">3</button>
-                    <button class="pagination-btn"><i class="fas fa-chevron-right"></i></button>
-                    <span class="pagination-info">Showing 1-5 of 32 users</span>
-                </div>
-            </div>
-        </section>
 
 
         <section class="admin-section" id="add-official">

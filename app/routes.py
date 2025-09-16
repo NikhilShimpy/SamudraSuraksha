@@ -17,13 +17,13 @@ def signup():
     return render_template("signup.html")
 
 # ---------------- SESSION ROLES ----------------
-
-@main_bp.route("/set-role/<role>")
-def set_role(role):
-    if role in ["citizen", "admin"]:
-        session["role"] = role
-        return jsonify({"status": "success", "role": role})
-    return jsonify({"status": "error", "message": "Invalid role"}), 400
+# old
+# @main_bp.route("/set-role/<role>")
+# def set_role(role):
+#     if role in ["citizen", "admin"]:
+#         session["role"] = role
+#         return jsonify({"status": "success", "role": role})
+#     return jsonify({"status": "error", "message": "Invalid role"}), 400
 
 # ---------------- DASHBOARDS ----------------
 
@@ -116,3 +116,39 @@ def admin_add_official():
         return redirect(url_for("main.login"))
     
     return render_template("admin_addOfficial.html")
+
+
+# for analyst new 
+@main_bp.route("/set-role/<role>")
+def set_role(role):
+    if role in ["citizen", "admin", "analyst"]:   # Added "analyst"
+        session["role"] = role
+        return jsonify({"status": "success", "role": role})
+    return jsonify({"status": "error", "message": "Invalid role"}), 400
+
+
+# for analyst 
+@main_bp.route("/analyst/dashboard")
+def analyst_dashboard():
+    if session.get("role") != "analyst":
+        return redirect(url_for("main.login"))
+    return render_template("analyst_dashboard.html")
+
+# report details 
+# @main_bp.route("/analyst/reports-detail")
+# def analyst_reports_detail():
+#     if session.get("role") != "analyst":
+#         return redirect(url_for("main.login"))
+#     return render_template("analyst_reportsdetail.html")
+
+# Report details page for analysts
+@main_bp.route("/analyst/report-detail")
+def analyst_report_detail():
+    if session.get("role") != "analyst":
+        return redirect(url_for("main.login"))
+    
+    # Get the report ID from the query parameters
+    report_id = request.args.get('reportId')
+    
+    # Pass the report ID to the template
+    return render_template("analyst_reportsdetail.html", report_id=report_id)

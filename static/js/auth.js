@@ -57,7 +57,6 @@ function signUp() {
     });
 }
 
-// SIGN IN FUNCTION
 function signIn() {
   const email = document.getElementById("email").value;
   const password = document.getElementById("password").value;
@@ -91,6 +90,8 @@ function signIn() {
                 window.location.href = "/citizen/dashboard";
               } else if (role === "admin") {
                 window.location.href = "/admin/dashboard";
+              } else if (role === "analyst") {
+                window.location.href = "/analyst/dashboard";
               } else {
                 alert("Unknown role. Contact admin.");
               }
@@ -112,6 +113,64 @@ function signIn() {
       alert(error.message);
     });
 }
+
+
+
+// SIGN IN FUNCTION
+// function signIn() {
+//   const email = document.getElementById("email").value;
+//   const password = document.getElementById("password").value;
+
+//   if (!email || !password) {
+//     alert("Please fill out all fields.");
+//     return;
+//   }
+
+//   auth.signInWithEmailAndPassword(email, password)
+//     .then((userCredential) => {
+//       const user = userCredential.user;
+
+//       if (!user.emailVerified) {
+//         alert("Please verify your email before logging in.");
+//         auth.signOut();
+//         return;
+//       }
+
+//       return db.collection("users").doc(user.uid).get();
+//     })
+//     .then((doc) => {
+//       if (doc && doc.exists) {
+//         const role = doc.data().role;
+
+//         fetch("/set-role/" + role)
+//           .then(response => response.json())
+//           .then(data => {
+//             if (data.status === "success") {
+//               if (role === "citizen") {
+//                 window.location.href = "/citizen/dashboard";
+//               } else if (role === "admin") {
+//                 window.location.href = "/admin/dashboard";
+//               } else {
+//                 alert("Unknown role. Contact admin.");
+//               }
+//             } else {
+//               alert("Failed to set role.");
+//             }
+//           })
+//           .catch(error => {
+//             console.error("Error setting role:", error);
+//             alert("Something went wrong.");
+//           });
+
+//       } else {
+//         alert("User data not found.");
+//       }
+//     })
+//     .catch((error) => {
+//       console.error("Signin error:", error.message);
+//       alert(error.message);
+//     });
+// }
 
 // LOGOUT FUNCTION
 function logout() {
