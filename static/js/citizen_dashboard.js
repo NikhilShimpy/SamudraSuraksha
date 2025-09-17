@@ -1,3 +1,27 @@
+// Firebase configuration
+const firebaseConfig = {
+    apiKey: "AIzaSyAkIp1wIdz7LTa5rZ2YJfoKcxTtUEflyhI",
+    authDomain: "samudra-suraksha-477cf.firebaseapp.com",
+    projectId: "samudra-suraksha-477cf",
+    storageBucket: "samudra-suraksha-477cf.firebasestorage.app",
+    messagingSenderId: "538135967467",
+    appId: "1:538135967467:web:938ca314bf21e10acd70ae"
+};
+
+// Initialize Firebase
+if (!firebase.apps.length) {
+    firebase.initializeApp(firebaseConfig);
+}
+const db = firebase.firestore();
+const auth = firebase.auth();
+
+// Global variables for pagination
+let currentReportsPage = 1;
+const REPORTS_PER_PAGE = 10;
+let totalReports = 0;
+let lastVisibleDoc = null;
+let firstVisibleDoc = null;
+
 // DOM Content Loaded Event
 document.addEventListener('DOMContentLoaded', function() {
     // Initialize all functionality
@@ -6,6 +30,12 @@ document.addEventListener('DOMContentLoaded', function() {
     initFilters();
     initSmoothScrolling();
     initSectionObserver();
+
+    // Fetch data from Firestore
+    fetchReportsCount();
+    fetchVerifiedAlertsCount();
+    fetchUsersCount();
+    fetchActiveHotspotsCount();
 });
 
 // User Dropdown Functionality
@@ -139,57 +169,248 @@ function initMap() {
     // In a real application, you would integrate with a mapping library like Leaflet or Google Maps
     
     console.log('Map initialization would happen here');
+}
+
+// Fetch total reports count from Firestore
+async function fetchReportsCount() {
+    try {
+        const snapshot = await db.collection("reports").get();
+        totalReports = snapshot.size;
+        document.getElementById("total-reports").textContent = totalReports.toLocaleString();
+        
+        // Calculate trend (this week vs last week)
+        const trend = await calculateReportsTrend();
+        updateTrendElement("reports-trend", trend);
+    } catch (error) {
+        console.error("Error fetching reports count: ", error);
+        document.getElementById("total-reports").textContent = "Error";
+        document.getElementById("reports-trend").textContent = "Error loading data";
+    }
+}
+
+// Fetch verified alerts count from Firestore
+async function fetchVerifiedAlertsCount() {
+    try {
+        const snapshot = await db.collection("reports")
+            .where("status", "==", "verified")
+            .get();
+            
+        const count = snapshot.size;
+        document.getElementById("verified-alerts").textContent = count.toLocaleString();
+        
+        // Calculate trend for verified alerts
+        const trend = await calculateVerifiedTrend();
+        updateTrendElement("verified-trend", trend);
+    } catch (error) {
+        console.error("Error fetching verified alerts count: ", error);
+        document.getElementById("verified-alerts").textContent = "Error";
+        document.getElementById("verified-trend").textContent = "Error loading data";
+    }
+}
+
+// Fetch total users count from Firestore
+async function fetchUsersCount() {
+    try {
+        const snapshot = await db.collection("users").get();
+        const count = snapshot.size;
+        document.getElementById("total-users").textContent = count.toLocaleString();
+        
+        // Calculate trend for users
+        const trend = await calculateUsersTrend();
+        updateTrendElement("users-trend", trend);
+    } catch (error) {
+        console.error("Error fetching users count: ", error);
+        document.getElementById("total-users").textContent = "Error";
+        document.getElementById("users-trend").textContent = "Error loading data";
+    }
+}
+
+// Fetch active hotspots count from Firestore
+async function fetchActiveHotspotsCount() {
+    try {
+        // Assuming hotspots are reports with status "active" and verified
+        const snapshot = await db.collection("reports")
+            .where("status", "in", ["active", "verified"])
+            .get();
+            
+        const count = snapshot.size;
+        document.getElementById("active-hotspots").textContent = count.toLocaleString();
+        
+        // Calculate trend for hotspots
+        const trend = await calculateHotspotsTrend();
+        updateTrendElement("hotspots-trend", trend);
+    } catch (error) {
+        console.error("Error fetching active hotspots count: ", error);
+        document.getElementById("active-hotspots").textContent = "Error";
+        document.getElementById("hotspots-trend").textContent = "Error loading data";
+    }
+}
+
+// Calculate reports trend (this week vs last week)
+async function calculateReportsTrend() {
+    try {
+        const now = new Date();
+        const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+        const twoWeeksAgo = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
+        
+        // Get reports from this week
+        const thisWeekSnapshot = await db.collection("reports")
+            .where("timestamp", ">=", oneWeekAgo)
+            .get();
+            
+        // Get reports from last week
+        const lastWeekSnapshot = await db.collection("reports")
+            .where("timestamp", ">=", twoWeeksAgo)
+            .where("timestamp", "<", oneWeekAgo)
+            .get();
+            
+        const thisWeekCount = thisWeekSnapshot.size;
+        const lastWeekCount = lastWeekSnapshot.size;
+        
+        if (lastWeekCount === 0) {
+            return { value: thisWeekCount, trend: "new" };
+        }
+        
+        const percentageChange = ((thisWeekCount - lastWeekCount) / lastWeekCount) * 100;
+        return { value: percentageChange, trend: percentageChange >= 0 ? "up" : "down" };
+    } catch (error) {
+        console.error("Error calculating reports trend: ", error);
+        return { value: 0, trend: "neutral" };
+    }
+}
+
+// Calculate verified alerts trend
+async function calculateVerifiedTrend() {
+    try {
+        const now = new Date();
+        const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+        const twoWeeksAgo = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
+        
+        // Get verified reports from this week
+        const thisWeekSnapshot = await db.collection("reports")
+            .where("status", "==", "verified")
+            .where("timestamp", ">=", oneWeekAgo)
+            .get();
+            
+        // Get verified reports from last week
+        const lastWeekSnapshot = await db.collection("reports")
+            .where("status", "==", "verified")
+            .where("timestamp", ">=", twoWeeksAgo)
+            .where("timestamp", "<", oneWeekAgo)
+            .get();
+            
+        const thisWeekCount = thisWeekSnapshot.size;
+        const lastWeekCount = lastWeekSnapshot.size;
+        
+        if (lastWeekCount === 0) {
+            return { value: thisWeekCount, trend: "new" };
+        }
+        
+        const percentageChange = ((thisWeekCount - lastWeekCount) / lastWeekCount) * 100;
+        return { value: percentageChange, trend: percentageChange >= 0 ? "up" : "down" };
+    } catch (error) {
+        console.error("Error calculating verified trend: ", error);
+        return { value: 0, trend: "neutral" };
+    }
+}
+
+// Calculate users trend
+async function calculateUsersTrend() {
+    try {
+        const now = new Date();
+        const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+        const twoWeeksAgo = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
+        
+        // Get users from this week
+        const thisWeekSnapshot = await db.collection("users")
+            .where("createdAt", ">=", oneWeekAgo)
+            .get();
+            
+        // Get users from last week
+        const lastWeekSnapshot = await db.collection("users")
+            .where("createdAt", ">=", twoWeeksAgo)
+            .where("createdAt", "<", oneWeekAgo)
+            .get();
+            
+        const thisWeekCount = thisWeekSnapshot.size;
+        const lastWeekCount = lastWeekSnapshot.size;
+        
+        if (lastWeekCount === 0) {
+            return { value: thisWeekCount, trend: "new" };
+        }
+        
+        const percentageChange = ((thisWeekCount - lastWeekCount) / lastWeekCount) * 100;
+        return { value: percentageChange, trend: percentageChange >= 0 ? "up" : "down" };
+    } catch (error) {
+        console.error("Error calculating users trend: ", error);
+        return { value: 0, trend: "neutral" };
+    }
+}
+
+// Calculate hotspots trend
+async function calculateHotspotsTrend() {
+    try {
+        const now = new Date();
+        const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+        const twoWeeksAgo = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
+        
+        // Get active hotspots from this week
+        const thisWeekSnapshot = await db.collection("reports")
+            .where("status", "in", ["active", "verified"])
+            .where("timestamp", ">=", oneWeekAgo)
+            .get();
+            
+        // Get active hotspots from last week
+        const lastWeekSnapshot = await db.collection("reports")
+            .where("status", "in", ["active", "verified"])
+            .where("timestamp", ">=", twoWeeksAgo)
+            .where("timestamp", "<", oneWeekAgo)
+            .get();
+            
+        const thisWeekCount = thisWeekSnapshot.size;
+        const lastWeekCount = lastWeekSnapshot.size;
+        
+        if (lastWeekCount === 0) {
+            return { value: thisWeekCount, trend: "new" };
+        }
+        
+        const percentageChange = ((thisWeekCount - lastWeekCount) / lastWeekCount) * 100;
+        return { value: percentageChange, trend: percentageChange >= 0 ? "up" : "down" };
+    } catch (error) {
+        console.error("Error calculating hotspots trend: ", error);
+        return { value: 0, trend: "neutral" };
+    }
+}
+
+// Update trend element with appropriate styling
+function updateTrendElement(elementId, trendData) {
+    const element = document.getElementById(elementId);
+    if (!element) return;
     
-    // Example placeholder for map integration:
-    /*
-    const map = L.map('map-container').setView([20.5937, 78.9629], 5);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; OpenStreetMap contributors'
-    }).addTo(map);
+    let trendText, trendClass;
     
-    // Add hazard markers based on real data
-    fetchHazardData().then(hazards => {
-        hazards.forEach(hazard => {
-            L.marker([hazard.lat, hazard.lng])
-                .addTo(map)
-                .bindPopup(hazard.description);
-        });
-    });
-    */
+    if (trendData.trend === "up") {
+        trendText = `<i class="fas fa-arrow-up"></i> ${Math.abs(trendData.value).toFixed(1)}% this week`;
+        trendClass = "up";
+    } else if (trendData.trend === "down") {
+        trendText = `<i class="fas fa-arrow-down"></i> ${Math.abs(trendData.value).toFixed(1)}% this week`;
+        trendClass = "down";
+    } else if (trendData.trend === "new") {
+        trendText = `${trendData.value} new this week`;
+        trendClass = "up";
+    } else {
+        trendText = `<i class="fas fa-minus"></i> No change`;
+        trendClass = "neutral";
+    }
+    
+    element.innerHTML = trendText;
+    element.className = `stat-trend ${trendClass}`;
 }
 
-// Data Fetching Placeholders
-function fetchHazardData() {
-    // This would fetch real hazard data from an API
-    return Promise.resolve([
-        // Sample data
-        { lat: 19.0760, lng: 72.8777, description: 'High waves reported in Mumbai' },
-        { lat: 13.0827, lng: 80.2707, description: 'Rip currents in Chennai' }
-    ]);
-}
-
-function fetchSocialInsights() {
-    // This would fetch real social media insights from an API
-    return Promise.resolve({
-        trendingKeywords: ['#TsunamiWarning', '#HighTides', '#CycloneAlert'],
-        recentPosts: [
-            { user: '@CoastalObserver', content: 'Unusually high waves at Marina Beach.' }
-        ],
-        engagementMetrics: { /* chart data */ }
-    });
-}
-
-// Export functions for potential module use
-if (typeof module !== 'undefined' && module.exports) {
-    module.exports = {
-        initUserDropdown,
-        initMobileMenu,
-        initFilters,
-        initSmoothScrolling,
-        initSectionObserver,
-        initMap,
-        fetchHazardData,
-        fetchSocialInsights
-    };
-}
-
+// Check if user is authenticated
+auth.onAuthStateChanged((user) => {
+    if (!user) {
+        // Redirect to login page if not authenticated
+        window.location.href = "/login";
+    }
+});

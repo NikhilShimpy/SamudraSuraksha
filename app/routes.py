@@ -152,3 +152,8 @@ def analyst_report_detail():
     
     # Pass the report ID to the template
     return render_template("analyst_reportsdetail.html", report_id=report_id)
+
+
+@main_bp.route('/hotspots')
+def hotspots():
+    return render_template('hotspots.html')

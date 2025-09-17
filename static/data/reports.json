@@ -139985,48 +139985,7 @@
       "report_count": 236,
       "severity_score": 8,
       "description": "Cyclone reported in Amritsar, precautionary measures advised."
-    },
-    {
-      "location_id": "LOC10000",
-      "latitude": 9.8332,
-      "longitude": 89.3012,
-      "state": "Tamil Nadu",
-      "district": "Chennai",
-      "city": "Chennai",
-      "town": "Chennai",
-      "village": "Village444",
-      "disaster_type": "cyclone",
-      "report_count": 85,
-      "severity_score": 9,
-      "description": "Cyclone reported in Chennai, precautionary measures advised."
-    },
-    {
-      "location_id": "LOC10001",
-      "latitude": 26.208,
-      "longitude": 86.459,
-      "state": "Tamil Nadu",
-      "district": "Madurai",
-      "city": "Madurai",
-      "town": "Madurai",
-      "village": "Village119",
-      "disaster_type": "storm surge",
-      "report_count": 200,
-      "severity_score": 7,
-      "description": "Storm surge reported in Madurai, precautionary measures advised."
-    },
-    {
-      "location_id": "LOC10002",
-      "latitude": 20.7618,
-      "longitude": 73.8772,
-      "state": "Punjab",
-      "district": "Ludhiana",
-      "city": "Ludhiana",
-      "town": "Ludhiana",
-      "village": "Village93",
-      "disaster_type": "rip currents",
-      "report_count": 22,
-      "severity_score": 4,
-      "description": "Rip currents reported in Ludhiana, precautionary measures advised."
     }
+    
   ]
 }

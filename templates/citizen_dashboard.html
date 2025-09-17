@@ -5,17 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Ocean Hazard Reporting & Analytics</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/citizen_dashboard.css') }}">
-<script src="{{ url_for('static', filename='js/citizen_dashboard.js') }}"></script>
-
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
 </head>
 <body>
     <!-- Header Section -->
     <header class="header">
         <nav class="navbar">
             <div class="nav-brand">
-                <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiMwODY1ZDMiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMiAxMmM0LjI0IDAgNy44Mi0yLjU1IDkuNDEtNi4yMkMyMC4xOSAxMiA5LjIyIDEyIDIuMTIgMTJjMCAwIDQuMjQgMCA5LjQxIDYuMjJDMTAuOTIgMjIuNTUgNC4yNCAyNCAyIDEyeiI+PC9wYXRoPjwvc3ZnPg==" alt="Ocean Hazard Logo" class="logo">
+                <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="Ocean Hazard Logo" class="logo" onerror="this.src='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiMwODY1ZDMiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMiAxMmM0LjI0IDAgNy44Mi0yLjU1IDkuNDEtNi4yMkMyMC4xOSAxMiA5LjIyIDEyIDIuMTIgMTJjMCAwIDQuMjQgMCA5LjQxIDYuMjJDMTAuOTIgMjIuNTUgNC4yNCAyNCAyIDEyeiI+PC9wYXRoPjwvc3ZnPg=='">
                 <span>Suraksha Reporting</span>
             </div>
             
@@ -25,18 +28,16 @@
                 <li class="nav-item"><a href="#">Hotspots</a></li>
                 <li class="nav-item"><a href="#">Social Insights</a></li>
                 <li class="nav-item"><a href="#">Alerts</a></li>
-                <!-- <li class="nav-item"><a href="#">Profile</a></li> -->
                 <li class="nav-item"><a href="#">Help & FAQs</a></li>
             </ul>
             
             <div class="nav-user">
                 <div class="user-avatar" id="userDropdownTrigger">
-                    <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMjAgMjF2LTJhNCA0IDAgMCAwLTQtNEg4YTQgNCAwIDAgMC00IDR2MiI+PC9wYXRoPjxjaXJjbGUgY3g9IjEyIiBjeT0iNyIgcj0iNCI+PC9jaXJjbGU+PC9zdmc+" alt="User Avatar">
+                    <i class="fas fa-user-circle"></i>
                 </div>
                 <div class="dropdown-menu" id="userDropdown">
                     <a href="{{ url_for('main.citizen_profile') }}"><i class="fas fa-user"></i> Profile</a>
-                    <a href="#"><i class="fas fa-cog"></i> Settings</a>
-                    <a href="#"><i class="fas fa-sign-out-alt"></i> Logout</a>
+                    <a href="{{ url_for('main.logout') }}"><i class="fas fa-sign-out-alt"></i> Logout</a>
                 </div>
             </div>
             
@@ -49,79 +50,141 @@
     </header>
 
     <!-- Dashboard Preview Section -->
-    <!-- Replace the existing map container section with this code -->
-<section class="dashboard">
-    <h2>Hazard Dashboard</h2>
-    <div class="dashboard-content">
-        <div class="map-container">
-            <div class="map-placeholder" onclick="window.location.href='/hazard-map'" style="cursor: pointer;">
-            <i class="fas fa-map-marked-alt"></i>
-            <p>Click to view Interactive Hazard Map</p>
-        </div>
-
-
-            <div class="map-filters">
-                <div class="filter-group">
-                    <label for="location">Location</label>
-                    <select id="location">
-                        <option>All Regions</option>
-                        <option>East Coast</option>
-                        <option>West Coast</option>
-                        <option>Andaman Islands</option>
-                        <option>Lakshadweep Islands</option>
-                    </select>
+    <section class="dashboard">
+        <h2>Hazard Dashboard</h2>
+        <div class="dashboard-content">
+            <div class="map-container">
+                <div class="map-placeholder" onclick="window.location.href='{{ url_for('main.hazard_map') }}'" style="cursor: pointer;">
+                    <i class="fas fa-map-marked-alt"></i>
+                    <p>Click to view Interactive Hazard Map</p>
                 </div>
-                <div class="filter-group">
-                    <label>Event Type</label>
-                    <div class="checkbox-group">
-                        <label><input type="checkbox" checked> Storms</label>
-                        <label><input type="checkbox" checked> Tsunamis</label>
-                        <label><input type="checkbox" checked> High Waves</label>
-                        <label><input type="checkbox" checked> Rip Currents</label>
+
+                <div class="map-filters">
+                    <div class="filter-group">
+                        <label for="location">Location</label>
+                        <select id="location">
+                            <option>All Regions</option>
+                            <option>East Coast</option>
+                            <option>West Coast</option>
+                            <option>Andaman Islands</option>
+                            <option>Lakshadweep Islands</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Event Type</label>
+                        <div class="checkbox-group">
+                            <label><input type="checkbox" checked> Storms</label>
+                            <label><input type="checkbox" checked> Tsunamis</label>
+                            <label><input type="checkbox" checked> High Waves</label>
+                            <label><input type="checkbox" checked> Rip Currents</label>
+                        </div>
+                    </div>
+                    <div class="filter-group">
+                        <label for="date-range">Date Range</label>
+                        <input type="text" id="date-range" placeholder="Last 7 days">
+                    </div>
+                    <div class="filter-group">
+                        <label for="source">Source</label>
+                        <select id="source">
+                            <option>All Sources</option>
+                            <option>Official Reports</option>
+                            <option>User Reports</option>
+                            <option>Social Media</option>
+                        </select>
+                    </div>
+                    <button class="apply-filters">Apply Filters</button>
+                </div>
+            </div>
+            
+            <section id="dashboard" class="admin-section active">
+                <h2>Dashboard Overview</h2>
+                
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-clipboard-list"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3>Total Reports</h3>
+                            <p class="stat-number" id="total-reports">--</p>
+                            <p class="stat-trend" id="reports-trend">Loading...</p>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3>Verified Alerts</h3>
+                            <p class="stat-number" id="verified-alerts">--</p>
+                            <p class="stat-trend" id="verified-trend">Loading...</p>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-fire"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3>Active Hotspots</h3>
+                            <p class="stat-number" id="active-hotspots">--</p>
+                            <p class="stat-trend" id="hotspots-trend">Loading...</p>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3>Total Users</h3>
+                            <p class="stat-number" id="total-users">--</p>
+                            <p class="stat-trend" id="users-trend">Loading...</p>
+                        </div>
                     </div>
                 </div>
-                <div class="filter-group">
-                    <label for="date-range">Date Range</label>
-                    <input type="text" id="date-range" placeholder="Last 7 days">
+                
+                <div class="dashboard-toolbar">
+                    <h3>Quick Actions</h3>
+                    <div class="toolbar-actions">
+                        <button class="toolbar-btn"><i class="fas fa-check"></i> Approve Reports</button>
+                        <button class="toolbar-btn"><i class="fas fa-sync"></i> Update Status</button>
+                        <button class="toolbar-btn"><i class="fas fa-flag"></i> Review Flagged</button>
+                        <button class="toolbar-btn"><i class="fas fa-bell"></i> Send Alert</button>
+                    </div>
                 </div>
-                <div class="filter-group">
-                    <label for="source">Source</label>
-                    <select id="source">
-                        <option>All Sources</option>
-                        <option>Official Reports</option>
-                        <option>User Reports</option>
-                        <option>Social Media</option>
-                    </select>
+                
+                <div class="charts-grid">
+                    <div class="chart-container">
+                        <h3>Report Trends</h3>
+                        <div class="chart-placeholder">
+                            <i class="fas fa-chart-line"></i>
+                            <p>Report activity visualization</p>
+                        </div>
+                    </div>
+                    
+                    <div class="chart-container">
+                        <h3>Sentiment Analysis</h3>
+                        <div class="chart-placeholder">
+                            <i class="fas fa-chart-pie"></i>
+                            <p>Sentiment distribution</p>
+                        </div>
+                    </div>
+                    
+                    <div class="chart-container">
+                        <h3>User Activity</h3>
+                        <div class="chart-placeholder">
+                            <i class="fas fa-chart-bar"></i>
+                            <p>User engagement metrics</p>
+                        </div>
+                    </div>
                 </div>
-                <button class="apply-filters">Apply Filters</button>
-            </div>
+            </section>
         </div>
-        <div class="summary-cards">
-            <div class="summary-card">
-                <h3>Total Reports</h3>
-                <p class="stat">1,247</p>
-                <p class="trend"><i class="fas fa-arrow-up"></i> 12% this week</p>
-            </div>
-            <div class="summary-card">
-                <h3>Verified Alerts</h3>
-                <p class="stat">38</p>
-                <p class="trend"><i class="fas fa-arrow-down"></i> 5% this week</p>
-            </div>
-            <div class="summary-card">
-                <h3>Active Hotspots</h3>
-                <p class="stat">14</p>
-                <p class="trend"><i class="fas fa-minus"></i> No change</p>
-            </div>
-            <div class="summary-card">
-                <h3>User Engagement</h3>
-                <p class="stat">4,892</p>
-                <p class="trend"><i class="fas fa-arrow-up"></i> 23% this week</p>
-            </div>
-        </div>
-    </div>
-</section>
+    </section>
 
-      <!-- Hero Section -->
+    <!-- Hero Section -->
     <section class="hero">
         <div class="hero-content">
             <h1>Stay Safe. Report Hazards. Save Lives.</h1>
@@ -129,11 +192,10 @@
             <a href="{{ url_for('main.citizen_report') }}">
                 <button class="cta-button">Report Now</button>
             </a>
-
         </div>
     </section>
 
-     <!-- Quick Access Section -->
+    <!-- Quick Access Section -->
     <section class="quick-access">
         <h2>Quick Access</h2>
         <div class="quick-access-grid">
@@ -159,9 +221,6 @@
             </div>
         </div>
     </section>
-
-  
-
 
     <!-- Social Media Insights Section -->
     <section class="social-insights">
@@ -214,7 +273,6 @@
                 <div class="graph-placeholder">
                     <i class="fas fa-chart-bar"></i>
                     <p>Engagement data visualization will appear here</p>
-                    <!-- Graph integration would go here -->
                 </div>
             </div>
         </div>
@@ -283,5 +341,7 @@
         </div>
     </footer>
 
+    <!-- JavaScript Files -->
+    <script src="{{ url_for('static', filename='js/citizen_dashboard.js') }}"></script>
 </body>
 </html>
