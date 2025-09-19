@@ -3,3 +3,4 @@ firebase-admin
 openai
 requests
 app\serviceAccountKey.json
+gunicorn
