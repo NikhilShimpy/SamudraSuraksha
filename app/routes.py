@@ -157,3 +157,10 @@ def analyst_report_detail():
 @main_bp.route('/hotspots')
 def hotspots():
     return render_template('hotspots.html')
+
+# new citizen_nearestReports.html 
+@main_bp.route("/citizen/nearest-reports")
+def citizen_nearest_reports():
+    if session.get("role") != "citizen":
+        return redirect(url_for("main.login"))
+    return render_template("citizen_nearestReports.html")

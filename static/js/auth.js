@@ -11,7 +11,13 @@ firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
 const auth = firebase.auth();
 
-// SIGN UP FUNCTION
+// ---------------- PERSISTENCE ----------------
+auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL)
+  .then(() => console.log("Persistence set to LOCAL (keeps user signed in across sessions)."))
+  .catch((error) => console.error("Persistence error:", error.message));
+
+
+// ---------------- SIGN UP ----------------
 function signUp() {
   const name = document.getElementById("name").value;
   const mobilenumber = document.getElementById("mobilenumber").value;
@@ -28,28 +34,23 @@ function signUp() {
     .then((userCredential) => {
       const user = userCredential.user;
 
-      user.sendEmailVerification()
-        .then(() => {
-          console.log("Verification email sent to", email);
-        })
-        .catch(error => {
-          console.error("Email verification error:", error.message);
-        });
+      user.sendEmailVerification().catch(error => {
+        console.error("Email verification error:", error.message);
+      });
 
-      // Set default role as "citizen"
       return db.collection("users").doc(user.uid).set({
         uid: user.uid,
-        name: name,
-        mobilenumber: mobilenumber,
-        email: email,
+        name,
+        mobilenumber,
+        email,
         role: "citizen",
-        address: address,
+        address,
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       });
     })
     .then(() => {
       alert("Signup successful! Please check your email to verify before logging in.");
-      window.location.href = "/login";  // Use Flask route
+      window.location.href = "/login";
     })
     .catch((error) => {
       console.error("Signup error:", error.message);
@@ -57,6 +58,8 @@ function signUp() {
     });
 }
 
+
+// ---------------- SIGN IN ----------------
 function signIn() {
   const email = document.getElementById("email").value;
   const password = document.getElementById("password").value;
@@ -82,7 +85,7 @@ function signIn() {
       if (doc && doc.exists) {
         const role = doc.data().role;
 
-        fetch("/set-role/" + role)
+        return fetch("/set-role/" + role)
           .then(response => response.json())
           .then(data => {
             if (data.status === "success") {
@@ -92,20 +95,11 @@ function signIn() {
                 window.location.href = "/admin/dashboard";
               } else if (role === "analyst") {
                 window.location.href = "/analyst/dashboard";
-              } else {
-                alert("Unknown role. Contact admin.");
               }
             } else {
               alert("Failed to set role.");
             }
-          })
-          .catch(error => {
-            console.error("Error setting role:", error);
-            alert("Something went wrong.");
           });
-
-      } else {
-        alert("User data not found.");
       }
     })
     .catch((error) => {
@@ -115,72 +109,57 @@ function signIn() {
 }
 
 
-
-// SIGN IN FUNCTION
-// function signIn() {
-//   const email = document.getElementById("email").value;
-//   const password = document.getElementById("password").value;
-
-//   if (!email || !password) {
-//     alert("Please fill out all fields.");
-//     return;
-//   }
-
-//   auth.signInWithEmailAndPassword(email, password)
-//     .then((userCredential) => {
-//       const user = userCredential.user;
-
-//       if (!user.emailVerified) {
-//         alert("Please verify your email before logging in.");
-//         auth.signOut();
-//         return;
-//       }
-
-//       return db.collection("users").doc(user.uid).get();
-//     })
-//     .then((doc) => {
-//       if (doc && doc.exists) {
-//         const role = doc.data().role;
-
-//         fetch("/set-role/" + role)
-//           .then(response => response.json())
-//           .then(data => {
-//             if (data.status === "success") {
-//               if (role === "citizen") {
-//                 window.location.href = "/citizen/dashboard";
-//               } else if (role === "admin") {
-//                 window.location.href = "/admin/dashboard";
-//               } else {
-//                 alert("Unknown role. Contact admin.");
-//               }
-//             } else {
-//               alert("Failed to set role.");
-//             }
-//           })
-//           .catch(error => {
-//             console.error("Error setting role:", error);
-//             alert("Something went wrong.");
-//           });
-
-//       } else {
-//         alert("User data not found.");
-//       }
-//     })
-//     .catch((error) => {
-//       console.error("Signin error:", error.message);
-//       alert(error.message);
-//     });
-// }
-
-// LOGOUT FUNCTION
+// ---------------- LOGOUT ----------------
 function logout() {
   auth.signOut()
     .then(() => {
-      console.log("User signed out.");
-      window.location.href = "/login";
+      console.log("User signed out from Firebase.");
+      return fetch("/logout", { method: "GET" }); // Clear Flask session too
+    })
+    .then(() => {
+      // After clearing, force user to index
+      window.location.href = "/";
     })
     .catch((error) => {
       console.error("Logout error:", error.message);
       alert("Logout failed.");
     });
 }
+
+
+// ---------------- AUTO LOGIN CHECK ----------------
+auth.onAuthStateChanged((user) => {
+  if (user) {
+    if (!user.emailVerified) {
+      console.warn("User email not verified, forcing logout.");
+      auth.signOut();
+      return;
+    }
+
+    // 🔹 Only auto-redirect if we're on "/" (home) 
+    // not on login/signup, and user actually has Flask session
+    if (window.location.pathname === "/") {
+      db.collection("users").doc(user.uid).get().then((doc) => {
+        if (doc.exists) {
+          const role = doc.data().role;
+          fetch("/set-role/" + role)
+            .then(res => res.json())
+            .then(data => {
+              if (data.status === "success") {
+                if (role === "citizen") {
+                  window.location.href = "/citizen/dashboard";
+                } else if (role === "admin") {
+                  window.location.href = "/admin/dashboard";
+                } else if (role === "analyst") {
+                  window.location.href = "/analyst/dashboard";
+                }
+              }
+            });
+        }
+      });
+    }
+  } else {
+    console.log("No user logged in.");
+    // 🔹 If user is logged out and tries to access login/signup/index → stay there, do NOT redirect
+  }
+});

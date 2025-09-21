@@ -30,6 +30,11 @@ document.addEventListener('DOMContentLoaded', function() {
     initFilters();
     initSmoothScrolling();
     initSectionObserver();
+    initLocationSelector();
+    setupLogoutHandler();
+
+    // Check if user is authenticated
+    checkAuthState();
 
     // Fetch data from Firestore
     fetchReportsCount();
@@ -37,6 +42,62 @@ document.addEventListener('DOMContentLoaded', function() {
     fetchUsersCount();
     fetchActiveHotspotsCount();
 });
+
+// Check authentication state with better error handling
+function checkAuthState() {
+    auth.onAuthStateChanged((user) => {
+        if (!user) {
+            // Check if we're already on the login page to prevent redirect loops
+            if (!window.location.pathname.includes('login')) {
+                // Redirect to login page if not authenticated
+                window.location.href = "/login";
+            }
+        } else {
+            // User is signed in, update UI
+            updateUserUI(user);
+        }
+    }, (error) => {
+        console.error("Auth state error:", error);
+        // Handle specific errors related to domain issues
+        if (error.code === 'auth/network-request-failed') {
+            console.warn("Network error - continuing without auth validation");
+            // Continue without redirecting for development
+        }
+    });
+}
+
+// Update UI with user information
+function updateUserUI(user) {
+    const userNameElement = document.querySelector('.user-name');
+    if (userNameElement && user.displayName) {
+        userNameElement.textContent = user.displayName;
+    }
+}
+
+// Setup logout handler
+function setupLogoutHandler() {
+    const logoutLink = document.getElementById('logoutLink');
+    if (logoutLink) {
+        logoutLink.addEventListener('click', handleLogout);
+    }
+}
+
+// Handle logout
+async function handleLogout(event) {
+    event.preventDefault();
+    try {
+        await auth.signOut();
+        // Clear any local storage or session data
+        localStorage.removeItem('firebaseAuth');
+        sessionStorage.removeItem('firebaseAuth');
+        // Redirect to logout endpoint to clear server session
+        window.location.href = "{{ url_for('main.logout') }}";
+    } catch (error) {
+        console.error("Error signing out: ", error);
+        // Still redirect to logout endpoint even if Firebase signout fails
+        window.location.href = "{{ url_for('main.logout') }}";
+    }
+}
 
 // User Dropdown Functionality
 function initUserDropdown() {
@@ -85,7 +146,7 @@ function initMobileMenu() {
 
 // Filter Functionality
 function initFilters() {
-    const applyFiltersBtn = document.querySelector('.apply-filters');
+    const applyFiltersBtn = document.querySelector('.apply-filters-btn');
     
     if (applyFiltersBtn) {
         applyFiltersBtn.addEventListener('click', function() {
@@ -115,7 +176,7 @@ function initFilters() {
                 applyFiltersBtn.disabled = false;
                 
                 // Show success message (in a real app, this would update the map and data)
-                alert('Filters applied successfully!');
+                showNotification('Filters applied successfully!', 'success');
             }, 1000);
         });
     }
@@ -129,6 +190,58 @@ function initFilters() {
             // Initialize date picker in a real application
         });
     }
+}
+
+// Location Selector Functionality
+function initLocationSelector() {
+    const locationButtons = document.querySelectorAll('.location-btn');
+    
+    locationButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            // Remove active class from all buttons
+            locationButtons.forEach(btn => btn.classList.remove('active'));
+            
+            // Add active class to clicked button
+            this.classList.add('active');
+            
+            // Handle location selection
+            if (this.querySelector('.fa-location-arrow')) {
+                // Auto-detect location
+                detectUserLocation();
+            } else {
+                // Show location picker modal
+                showLocationPicker();
+            }
+        });
+    });
+}
+
+// Detect User Location
+function detectUserLocation() {
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+            function(position) {
+                const latitude = position.coords.latitude;
+                const longitude = position.coords.longitude;
+                
+                // In a real application, you would reverse geocode to get location name
+                console.log('User location detected:', latitude, longitude);
+                showNotification('Location detected successfully!', 'success');
+            },
+            function(error) {
+                console.error('Error getting location:', error);
+                showNotification('Could not detect your location. Please select manually.', 'error');
+            }
+        );
+    } else {
+        showNotification('Geolocation is not supported by your browser.', 'error');
+    }
+}
+
+// Show Location Picker (placeholder)
+function showLocationPicker() {
+    console.log('Location picker would open here');
+    // In a real application, you would show a modal with a map for location selection
 }
 
 // Smooth Scrolling for Anchor Links
@@ -163,12 +276,75 @@ function initSectionObserver() {
     console.log('Section observer would be initialized here');
 }
 
-// Map Initialization Placeholder
-function initMap() {
-    // This function would initialize the interactive map
-    // In a real application, you would integrate with a mapping library like Leaflet or Google Maps
+// Show Notification
+function showNotification(message, type = 'info') {
+    // Create notification element
+    const notification = document.createElement('div');
+    notification.className = `notification ${type}`;
+    notification.innerHTML = `
+        <p>${message}</p>
+        <button class="notification-close"><i class="fas fa-times"></i></button>
+    `;
     
-    console.log('Map initialization would happen here');
+    // Add styles for notification
+    const style = document.createElement('style');
+    style.textContent = `
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            max-width: 400px;
+            z-index: 10000;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            transform: translateX(100%);
+            transition: transform 0.3s;
+        }
+        .notification.success { background-color: #10b981; }
+        .notification.error { background-color: #ef4444; }
+        .notification.info { background-color: #3b82f6; }
+        .notification.show { transform: translateX(0); }
+        .notification-close {
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+        }
+    `;
+    document.head.appendChild(style);
+    
+    // Add to page
+    document.body.appendChild(notification);
+    
+    // Show notification
+    setTimeout(() => {
+        notification.classList.add('show');
+    }, 10);
+    
+    // Close notification on button click
+    const closeButton = notification.querySelector('.notification-close');
+    closeButton.addEventListener('click', function() {
+        notification.classList.remove('show');
+        setTimeout(() => {
+            notification.remove();
+        }, 300);
+    });
+    
+    // Auto-close after 5 seconds
+    setTimeout(() => {
+        if (notification.parentNode) {
+            notification.classList.remove('show');
+            setTimeout(() => {
+                notification.remove();
+            }, 300);
+        }
+    }, 5000);
 }
 
 // Fetch total reports count from Firestore
@@ -406,11 +582,3 @@ function updateTrendElement(elementId, trendData) {
     element.innerHTML = trendText;
     element.className = `stat-trend ${trendClass}`;
 }
-
-// Check if user is authenticated
-auth.onAuthStateChanged((user) => {
-    if (!user) {
-        // Redirect to login page if not authenticated
-        window.location.href = "/login";
-    }
-});
