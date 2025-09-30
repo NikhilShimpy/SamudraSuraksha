@@ -8,7 +8,6 @@ const firebaseConfig = {
   appId: "1:538135967467:web:938ca314bf21e10acd70ae"
 };
 
-
 // Initialize Firebase
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
@@ -18,6 +17,7 @@ let userLocation = null;
 let allReports = [];
 let filteredReports = [];
 let currentMap = null;
+let userCache = new Map(); // Cache for user data to avoid duplicate requests
 
 // DOM elements
 const reportsList = document.getElementById('reportsList');
@@ -52,7 +52,7 @@ function init() {
     fetchAllReports();
 }
 
-// Fetch all reports from Firestore
+// Fetch all reports from Firestore - OPTIMIZED VERSION
 async function fetchAllReports() {
     try {
         showElement(loadingElement);
@@ -62,60 +62,32 @@ async function fetchAllReports() {
         
         console.log("Fetching reports from Firestore...");
         
+        // Fetch all reports in one go
         const snapshot = await db.collection('reports')
             .orderBy('timestamp', 'desc')
             .get();
         
-        allReports = [];
-        
-        // Create an array of promises to fetch user data for each report
-        const reportPromises = [];
-        
-        snapshot.forEach(doc => {
+        allReports = snapshot.docs.map(doc => {
             const report = doc.data();
             report.id = doc.id;
-            
-            // Fetch user data for this report
-            if (report.uid) {
-                const userPromise = db.collection('users').doc(report.uid).get()
-                    .then(userDoc => {
-                        if (userDoc.exists) {
-                            const userData = userDoc.data();
-                            report.userName = userData.name || 'Unknown User';
-                            report.userProfileUrl = userData.profileurl || 'https://via.placeholder.com/50';
-                            report.userAddress = userData.address || '';
-                        } else {
-                            report.userName = 'Unknown User';
-                            report.userProfileUrl = 'https://via.placeholder.com/50';
-                            report.userAddress = '';
-                        }
-                        allReports.push(report);
-                        return report;
-                    })
-                    .catch(error => {
-                        console.error("Error fetching user data:", error);
-                        report.userName = 'Unknown User';
-                        report.userProfileUrl = 'https://via.placeholder.com/50';
-                        report.userAddress = '';
-                        allReports.push(report);
-                        return report;
-                    });
-                
-                reportPromises.push(userPromise);
-            } else {
-                // If no UID, set default values
-                report.userName = 'Unknown User';
-                report.userProfileUrl = 'https://via.placeholder.com/50';
-                report.userAddress = '';
-                allReports.push(report);
-                reportPromises.push(Promise.resolve(report));
-            }
+            // Set default user data immediately
+            report.userName = 'Unknown User';
+            report.userProfileUrl = 'https://via.placeholder.com/50';
+            report.userAddress = '';
+            return report;
         });
         
-        // Wait for all user data to be fetched
-        await Promise.all(reportPromises);
+        console.log(`Found ${allReports.length} reports, fetching user data...`);
         
-        console.log(`Loaded ${allReports.length} reports`);
+        // Get unique user IDs from all reports
+        const uniqueUserIds = [...new Set(allReports.map(report => report.user_id).filter(Boolean))];
+        
+        // Fetch all user data in parallel using batched approach
+        if (uniqueUserIds.length > 0) {
+            await fetchUserDataInBatches(uniqueUserIds);
+        }
+        
+        console.log(`Loaded ${allReports.length} reports with user data`);
         
         // If we have user location, filter by distance
         if (userLocation) {
@@ -130,6 +102,49 @@ async function fetchAllReports() {
         hideElement(loadingElement);
         showElement(errorMessage);
     }
+}
+
+// Fetch user data in parallel batches for maximum performance
+async function fetchUserDataInBatches(userIds) {
+    // Firestore 'in' queries are limited to 10 items per query
+    const BATCH_SIZE = 10;
+    const batches = [];
+    
+    // Split user IDs into batches of 10
+    for (let i = 0; i < userIds.length; i += BATCH_SIZE) {
+        batches.push(userIds.slice(i, i + BATCH_SIZE));
+    }
+    
+    // Execute all batches in parallel
+    const batchPromises = batches.map(batch => 
+        db.collection('users')
+            .where(firebase.firestore.FieldPath.documentId(), 'in', batch)
+            .get()
+    );
+    
+    const batchResults = await Promise.all(batchPromises);
+    
+    // Process all batch results and update cache
+    batchResults.forEach(snapshot => {
+        snapshot.forEach(doc => {
+            const userData = doc.data();
+            userCache.set(doc.id, {
+                name: userData.name || 'Unknown User',
+                profileurl: userData.profileurl || 'https://via.placeholder.com/50',
+                address: userData.address || ''
+            });
+        });
+    });
+    
+    // Update all reports with user data from cache
+    allReports.forEach(report => {
+        if (report.user_id && userCache.has(report.user_id)) {
+            const userData = userCache.get(report.user_id);
+            report.userName = userData.name;
+            report.userProfileUrl = userData.profileurl;
+            report.userAddress = userData.address;
+        }
+    });
 }
 
 // Request user's location
@@ -227,11 +242,15 @@ function displayReports(reports) {
     
     reportsList.innerHTML = '';
     
+    // Use document fragment for faster DOM manipulation
+    const fragment = document.createDocumentFragment();
+    
     reports.forEach(report => {
         const reportCard = createReportCard(report);
-        reportsList.appendChild(reportCard);
+        fragment.appendChild(reportCard);
     });
     
+    reportsList.appendChild(fragment);
     showElement(reportsList);
 }
 
@@ -273,7 +292,7 @@ function createReportCard(report) {
 }
 
 // Show report details in modal
-async function showReportDetails(report) {
+function showReportDetails(report) {
     showElement(loadingElement);
     
     try {

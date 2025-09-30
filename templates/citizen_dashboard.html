@@ -267,9 +267,15 @@
                     </div>
                 </div>
             </div>
-            <a href="{{ url_for('main.citizen_nearest_reports') }}">
-    <button class="btn btn-primary">View All</button>
-</a>
+            
+            <!-- Replace the existing button code in the Nearest Reports section -->
+            <div class="view-all-container">
+                <a href="{{ url_for('main.citizen_nearest_reports') }}" class="view-all-btn">
+                    <span>View All Reports</span>
+                    <i class="fas fa-arrow-right"></i>
+                </a>
+            </div>
+
 
         </div>
     </section>
