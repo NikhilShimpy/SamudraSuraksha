@@ -164,3 +164,12 @@ def citizen_nearest_reports():
     if session.get("role") != "citizen":
         return redirect(url_for("main.login"))
     return render_template("citizen_nearestReports.html")
+
+
+# ---------------- ADMIN PROFILE ----------------
+@main_bp.route("/admin/profile")
+def admin_profile():
+    # Only allow access if the user is an admin
+    if session.get("role") != "admin":
+        return redirect(url_for("main.login"))
+    return render_template("admin_profile.html")

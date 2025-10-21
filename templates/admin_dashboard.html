@@ -44,7 +44,8 @@
                     <span class="admin-badge"><i class="fas fa-shield-alt"></i></span>
                 </div>
                 <div class="dropdown-menu" id="adminDropdown">
-                    <a href="#"><i class="fas fa-user"></i> Profile</a>
+                    <!-- <a href="#"><i class="fas fa-user"></i> Profile</a> -->
+                     <a href="{{ url_for('main.admin_profile') }}"><i class="fas fa-user"></i> Profile</a>
                     <a href="#"><i class="fas fa-cog"></i> Account Settings</a>
                     <a href="{{ url_for('main.admin_add_official') }}"><i class="fas fa-user-plus"></i> User Management</a>
                     <a href="{{ url_for('main.logout') }}"><i class="fas fa-sign-out-alt"></i> Logout</a>
